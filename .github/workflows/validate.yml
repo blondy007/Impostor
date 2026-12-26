@@ -1,0 +1,25 @@
+name: Impostor Full
+on:
+  push:
+    branches: ['codex/qa-impostor-246']
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: node node_modules/playwright/cli.js install --only-shell chromium
+      - run: npm run check -- Full
+      - name: Record checked revision and build digest
+        run: |
+          echo "$GITHUB_SHA"
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
